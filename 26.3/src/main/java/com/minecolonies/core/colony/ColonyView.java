@@ -707,7 +707,7 @@ public final class ColonyView implements IColonyView
     @Override
     public void handleColonyViewMessage(@NotNull final RegistryFriendlyByteBuf buf, final boolean isNewSubscription)
     {
-        this.colonyFlag = new BannerPatternLayers.Builder().add(Utils.getRegistryValue(BannerPatterns.BASE, this.getWorld()), DyeColor.WHITE).build();
+        this.colonyFlag = new BannerPatternLayers.Builder().add(Utils.getRegistryValue(BannerPatterns.BASE, Minecraft.getInstance().level), DyeColor.WHITE).build();
 
         //  General Attributes
         name = buf.readUtf(32767);
@@ -777,12 +777,14 @@ public final class ColonyView implements IColonyView
         this.colonyFlag =  Utils.deserializeCodecMess(BannerPatternLayers.STREAM_CODEC, buf);
         this.mercenaryLastUseTime = buf.readLong();
 
+        final Level colonyWorld = getWorld();
         this.style = buf.readUtf(32767);
         if (isNewSubscription
               && StructurePacks.hasPack(this.style)
               && RenderingCache.getOrCreateBlueprintPreviewData("blueprint").getBlueprint() == null
               && Minecraft.getInstance().player != null
-              && this.isCoordInColony(getWorld(), Minecraft.getInstance().player.blockPosition())
+              && colonyWorld != null
+              && this.isCoordInColony(colonyWorld, Minecraft.getInstance().player.blockPosition())
         )
         {
             StructurePacks.selectedPack = StructurePacks.getStructurePack(this.style);
@@ -1103,12 +1105,13 @@ public final class ColonyView implements IColonyView
 
     @Environment(EnvType.CLIENT)
     @Override
+    @Nullable
     public Level getWorld()
     {
         final Level level = Minecraft.getInstance().level;
         if (level == null || !level.dimension().equals(world))
         {
-            throw new IllegalStateException("Cannot get colony view level");
+            return null;
         }
         return level;
     }
